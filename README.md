@@ -1,6 +1,6 @@
 # OverClock V3
 
-A Windows auto clicker and macro recorder with an updater and version rollback support. Current version: **3.2**.
+A Windows auto clicker and macro recorder with an updater and version rollback support. Current version: **3.3**.
 
 > **Use with caution:** OverClock can be configured for click rates from 0.1 up to 100,000 clicks per second. Start with a low rate. Very high rates may cause unexpected behavior or violate the rules of the app or game you use it with. Use it at your own risk.
 
@@ -31,7 +31,7 @@ Press **?** in the app for the built-in help.
 
 ## Download and run on Windows
 
-1. Download the [latest release](https://github.com/Tenvyy/OverClock-V2/releases/latest) ZIP.
+1. Download the [latest release](https://github.com/Tenvyy/OverClock/releases/latest) ZIP.
 2. Extract the ZIP using **Extract All**. Do not run the program from inside the ZIP.
 3. Open the extracted **dist** folder.
 4. Double-click **OverClock.exe**.

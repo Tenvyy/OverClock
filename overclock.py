@@ -30,8 +30,10 @@ except Exception:
 ctypes.windll.winmm.timeBeginPeriod(1)
 
 user32 = ctypes.windll.user32
-__version__ = "3.2"
+__version__ = "3.3"
 APP_NAME = "OverClock"
+GITHUB_URL = "https://github.com/Tenvyy/OverClock"   # shown in Help > Links (change it here if the repository is renamed)
+YOUTUBE_URL = ""   # paste the video link between the quotes when it is ready; Help > Links shows it as soon as it is not empty
 SETTINGS_FILE = os.path.join(os.environ.get("APPDATA", "."), APP_NAME, "settings.json")
 NOTE_FILE = os.path.join(os.environ.get("APPDATA", "."), APP_NAME, "failsafe.txt")  # left behind by the corner kill
 ZOOM_MIN, ZOOM_MAX = 0.7, 2.0  # how far the window can be scaled by dragging its corner (70% - 200%)
@@ -696,6 +698,20 @@ HELP_TOPICS = [
         ]),
     ]),
     ("SUPPORT", [
+        ("links", "Links", [
+            ("p", "New versions, downloads and the source code are on GitHub. Click a link to open it in your browser."),
+            ("h", "GitHub"),
+            ("link", (GITHUB_URL.split("://", 1)[-1], GITHUB_URL)),
+            ("link", ("Releases: download the newest version", GITHUB_URL + "/releases")),
+        ] + ([
+            ("h", "Video guide"),
+            ("p", "A walkthrough of everything OverClock can do."),
+            ("link", ("Watch on YouTube", YOUTUBE_URL)),
+        ] if YOUTUBE_URL else []) + [
+            ("h", "Updating"),
+            ("p", "Download the new `overclock.py` from the releases page, then run OverClock Updater.exe. "
+                  "The steps are under Updating OverClock."),
+        ]),
         ("trouble", "Troubleshooting", [
             ("h", "Clicks don't register"),
             ("li", [
@@ -3589,9 +3605,17 @@ class App:
 
         # ---- footer (the right end leaves room for the resize grip)
         y += 8
-        self.ids["stats"] = text(L, y + 7, self.stats_text, "small", MUTED)
-        text(R - 16, y + 7, f"v{__version__}", "small", DIM, "e")
-        fit(L + tw("Drag the corner to resize", "small") + 14 + tw(f"v{__version__}", "small") + 16)
+        ver = self.version_label(view)
+        room = (R - L) - tw(ver, "small") - 24
+        self._foot_room = None if dry else room
+        self.ids["stats"] = text(L, y + 7, self.foot_fit(self.stats_text, room), "small", MUTED)
+        vid = text(R - 16, y + 7, ver, "small", MUTED, "e")
+        fit(L + tw("Drag the corner to resize", "small") + 14 + tw(ver, "small") + 16)
+        if not dry:
+            def recolor_ver(p, it=vid):
+                cv.itemconfigure(it, fill=color_at(p + 1.2, True))
+            recolor_ver(self.phase)
+            self.anim.append(recolor_ver)
         y += 14 + 10 + self.BORDER
 
         if dry:
@@ -3699,7 +3723,7 @@ class App:
     def set_stats(self, txt):
         self.stats_text = txt
         if self.ids.get("stats"):
-            self.cv.itemconfigure(self.ids["stats"], text=txt)
+            self.cv.itemconfigure(self.ids["stats"], text=self.foot_fit(txt))
 
     # ---- the window scales with its size, like a mini player: drag the grip or any edge
     def set_zoom(self, z):
@@ -5492,9 +5516,29 @@ class App:
         self.refresh_library()
         return kept
 
+    def version_label(self, view=None):
+        """The version badge in the footer: which menu you are on and the version it is running."""
+        return f"{(view or self.view).upper()}  ·  v{__version__}"
+
+    _foot_room = None  # width available for the footer text beside the version badge (set while painting)
+
+    def foot_fit(self, txt, room=None):
+        """Cut footer text with an ellipsis so it never runs into the version badge."""
+        room = self._foot_room if room is None else room
+        if room is None or self.text_w(txt, "small") <= room:
+            return txt
+        lo, hi = 0, len(txt)
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if self.text_w(txt[:mid].rstrip() + "…", "small") <= room:
+                lo = mid
+            else:
+                hi = mid - 1
+        return txt[:lo].rstrip() + "…"
+
     def fit_stats(self, *parts):
         """Join status parts with dots, dropping the last ones until it fits beside the version number."""
-        room = self.DW - 2 * self.PAD - self.text_w(f"v{__version__}", "small") - 24
+        room = self.DW - 2 * self.PAD - self.text_w(self.version_label(), "small") - 24
         parts = list(parts)
         while len(parts) > 1 and self.text_w("  ·  ".join(parts), "small") > room:
             parts.pop()
@@ -6488,6 +6532,7 @@ class App:
                               spacing1=px(4), spacing3=px(8))
             txt.tag_configure("tipk", font=self._f("helph"), foreground="#39ff14")
             txt.tag_configure("code", font=self._f("code"), foreground="#00e5d4")
+            txt.tag_configure("link", foreground="#00e5d4", underline=True, spacing1=px(2), spacing3=px(8))
             self.aux_tickers.append(self.refresh_help)
             self.show_topic(topic if topic in TOPIC_INDEX else self.topic)
         finally:
@@ -6531,6 +6576,33 @@ class App:
             if part:
                 t.insert("end", part, tags + (("code",) if i % 2 else ()))
 
+    def open_url(self, url):
+        """Open a web link in the default browser (only ordinary http/https links)."""
+        if not str(url).lower().startswith(("https://", "http://")):
+            return
+        try:
+            import webbrowser
+            opened = bool(webbrowser.open(url))
+        except Exception as e:
+            log_error(f"open_url failed: {e!r}")
+            opened = False
+        if not opened:
+            try:
+                self.root.clipboard_clear()
+                self.root.clipboard_append(url)
+            except Exception:
+                pass
+            self.say("Couldn't open a browser · link copied")
+            return
+        w = self.help_win  # the help window stays on top of everything, which would hide the browser, so step aside
+        try:
+            if w and w.winfo_exists():
+                w.attributes("-topmost", False)
+                w.lower()
+                w.bind("<FocusIn>", lambda e, w=w: w.attributes("-topmost", True))
+        except Exception:
+            pass
+
     def show_topic(self, key):
         self.topic = key
         title, blocks = TOPIC_INDEX[key]
@@ -6538,6 +6610,7 @@ class App:
         t.configure(state="normal")
         t.delete("1.0", "end")
         t.insert("end", title + "\n", "title")
+        n_links = 0
         for kind, val in blocks:
             if kind == "h":
                 t.insert("end", val.upper() + "\n", "h")
@@ -6554,6 +6627,17 @@ class App:
             elif kind == "tip":
                 t.insert("end", "TIP  ", ("tip", "tipk"))
                 self.rich(t, val + "\n", "tip")
+            elif kind == "link":
+                label, url = val
+                tag = f"lnk{n_links}"
+                n_links += 1
+                t.insert("end", label, ("link", tag))
+                t.insert("end", "\n", "link")
+                t.tag_bind(tag, "<Button-1>", lambda e, u=url: self.open_url(u))
+                t.tag_bind(tag, "<Enter>", lambda e, tg=tag: (t.configure(cursor="hand2"),
+                                                              t.tag_configure(tg, foreground="#ffffff")))
+                t.tag_bind(tag, "<Leave>", lambda e, tg=tag: (t.configure(cursor="arrow"),
+                                                              t.tag_configure(tg, foreground="#00e5d4")))
         t.configure(state="disabled")
         t.yview_moveto(0)
         self.reveal_topic(key)
