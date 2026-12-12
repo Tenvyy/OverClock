@@ -30,7 +30,7 @@ except Exception:
 ctypes.windll.winmm.timeBeginPeriod(1)
 
 user32 = ctypes.windll.user32
-__version__ = "3.3"
+__version__ = "3.3.1"
 APP_NAME = "OverClock"
 GITHUB_URL = "https://github.com/Tenvyy/OverClock"   # shown in Help > Links (change it here if the repository is renamed)
 YOUTUBE_URL = ""   # paste the video link between the quotes when it is ready; Help > Links shows it as soon as it is not empty

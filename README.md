@@ -1,6 +1,6 @@
 # OverClock V3
 
-A Windows auto clicker and macro recorder with an updater and version rollback support. Current version: **3.3**.
+A Windows auto clicker and macro recorder with an updater and version rollback support. Current version: **3.3.1**.
 
 > **Use with caution:** OverClock can be configured for click rates from 0.1 up to 100,000 clicks per second. Start with a low rate. Very high rates may cause unexpected behavior or violate the rules of the app or game you use it with. Use it at your own risk.
 
