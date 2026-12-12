@@ -1,6 +1,6 @@
 # OverClock V3
 
-A Windows auto clicker and macro recorder with an updater and version rollback support. Current version: **3.3.1**.
+A Windows auto clicker and macro recorder with an updater and version rollback support. Current version: **3.4**.
 
 > **Use with caution:** OverClock can be configured for click rates from 0.1 up to 100,000 clicks per second. Start with a low rate. Very high rates may cause unexpected behavior or violate the rules of the app or game you use it with. Use it at your own risk.
 
@@ -12,7 +12,8 @@ OverClock has three tabs.
 - Click speed, optional jitter, MAX speed, button, single or double click, repeat count, and a fixed or cursor target.
 - **Toggle or hold mode.** Toggle starts and stops with your hotkey. Hold clicks only while you hold the hotkey or a mouse button.
 - **Start later.** Start after a countdown (IN) or at a clock time (AT).
-- **TIMER** to stop automatically after a set time.
+- **EVERY** to click once per interval instead of at a speed: every few seconds, minutes, hours or days.
+- **STOP AFTER** to stop automatically after a set time.
 - **Profiles** to save and switch between sets of click settings.
 - **Fail-safes:** CORNER (shove the cursor into the top-right corner to stop everything), APP LOCK, and AUTO-CLOSE.
 

@@ -30,7 +30,7 @@ except Exception:
 ctypes.windll.winmm.timeBeginPeriod(1)
 
 user32 = ctypes.windll.user32
-__version__ = "3.3.1"
+__version__ = "3.4"
 APP_NAME = "OverClock"
 GITHUB_URL = "https://github.com/Tenvyy/OverClock"   # shown in Help > Links (change it here if the repository is renamed)
 YOUTUBE_URL = ""   # paste the video link between the quotes when it is ready; Help > Links shows it as soon as it is not empty
@@ -170,12 +170,14 @@ HELP_TOPICS = [
             ("h", "CPS box and slider"),
             ("p", "CPS means clicks per second. Type any number from 0.1 to 100,000, or drag the slider "
                   "(1 to 1,000). The slider is logarithmic, so low speeds are easy to set precisely."),
-            ("p", "While clicking, the bottom-left shows your actual CPS, and the time left if TIMER is on. "
+            ("p", "For clicking much slower than that (once a minute, once an hour), turn on EVERY instead. "
+                  "It sets the time between clicks."),
+            ("p", "While clicking, the bottom-left shows your actual CPS, and the time left if STOP AFTER is on. "
                   "If the CPS is lower than what you typed, your PC or the game can't keep up."),
             ("h", "MAX"),
             ("p", "MAX removes the speed limit and sends clicks in rapid bursts as fast as Windows allows. "
                   "It can lag your PC or the game, so use short bursts. The CPS box and Jitter are ignored "
-                  "while MAX is on. Press your hotkey to stop, or set a short TIMER so it stops itself."),
+                  "while MAX is on. Press your hotkey to stop, or set a short STOP AFTER so it stops itself."),
         ]),
         ("jitter", "Jitter", [
             ("h", "What it does"),
@@ -204,7 +206,7 @@ HELP_TOPICS = [
                   "is double your CPS."),
         ]),
         ("repeat", "Repeat", [
-            ("p", "Controls when clicking ends by itself. (TIMER can end it too, whichever comes first.)"),
+            ("p", "Controls when clicking ends by itself. (STOP AFTER can end it too, whichever comes first.)"),
             ("li", [
                 "FOREVER keeps going until you press STOP or your hotkey.",
                 "COUNT stops after the number of clicks you type in the box. With 2X, each double-click "
@@ -213,11 +215,32 @@ HELP_TOPICS = [
             ("p", "When a run ends, the bottom-left shows LAST RUN and how many clicks were sent. It says "
                   "TIME UP if the timer ended it, or STOPPED and the reason if a fail-safe did."),
         ]),
-        ("timer", "Timer", [
-            ("p", "TIMER stops clicking by itself after a set time. It sits right next to the CPS box."),
+        ("every", "Every (interval)", [
+            ("p", "EVERY clicks once per interval instead of at a speed. Use it for slow, patient clicking: one click every 10 seconds, every 30 minutes, every few hours or days."),
             ("steps", [
-                "Click TIMER so it lights up.",
-                "Type a number in the box beside it.",
+                "Click EVERY, beside MAX, so it lights up.",
+                "Type a number in the big box. It is now a time, not a CPS.",
+                "Click the unit under the box (SEC, MIN, HR or DAY) to switch between them.",
+                "Press START. The first click goes out right away, then one every interval.",
+            ]),
+            ("li", [
+                "While it waits, the bottom-left shows how many clicks were sent and when the next one is due.",
+                "EVERY and MAX can't both be on: turning one on turns the other off. The speed slider is ignored "
+                "while EVERY is on.",
+                "Jitter still works. With 20% jitter, each wait varies by up to 20% either way.",
+                "STOP AFTER, COUNT and every fail-safe work as usual. EVERY 10 SEC with STOP AFTER 5 MIN sends "
+                "30 clicks.",
+                "Decimals work: 0.5 with MIN is every 30 seconds. The longest wait is 10 years.",
+                "OverClock must stay open, and the PC awake, while it waits.",
+            ]),
+            ("tip", "EVERY is not STOP AFTER. EVERY sets the gap between clicks. STOP AFTER sets how long the whole "
+                    "run lasts."),
+        ]),
+        ("timer", "Stop after", [
+            ("p", "STOP AFTER stops clicking by itself after a set time. It sits on the right, beside the CPS box."),
+            ("steps", [
+                "Click STOP AFTER so it lights up.",
+                "Type a number in the box beside it. (To click once per interval instead, use EVERY.)",
                 "Click the unit (SEC, MIN, HR or DAY) to switch between them.",
                 "Press START. The bottom-left counts down the time left.",
             ]),
@@ -225,7 +248,7 @@ HELP_TOPICS = [
                 "The run ends at whichever comes first: the timer, or your COUNT if you picked COUNT.",
                 "When time runs out it shows TIME UP and how many clicks were sent.",
                 "Decimals work: 1.5 with MIN is 90 seconds. The longest it allows is 10 years.",
-                "Turn TIMER off for no time limit.",
+                "Turn STOP AFTER off for no time limit.",
             ]),
         ]),
         ("target", "Target and PICK", [
@@ -267,7 +290,7 @@ HELP_TOPICS = [
                 "its buttons.",
                 "The button you hold can't also be the one being clicked: RIGHT while clicking the RIGHT button "
                 "would let go of itself. The chip turns red and OverClock tells you.",
-                "REPEAT, TIMER, TARGET, jitter and every fail-safe still work, and the run still ends by itself "
+                "REPEAT, STOP AFTER, TARGET, jitter and every fail-safe still work, and the run still ends by itself "
                 "when they say so.",
                 "The big button still starts and stops normally. LATER isn't used in HOLD mode.",
                 "Switching back to TOGGLE gives you the normal press-to-start behaviour.",
@@ -287,7 +310,7 @@ HELP_TOPICS = [
                 "Press it again, or any hotkey, to cancel.",
             ]),
             ("li", [
-                "OverClock checks your settings the moment you press START, so a problem (like a TIMER of 0 or a "
+                "OverClock checks your settings the moment you press START, so a problem (like a STOP AFTER of 0 or a "
                 "FIXED spot in the kill corner) is reported at once instead of when the wait is over.",
                 "With AT, a time that has already passed today means tomorrow.",
                 "The wait uses the clock. If the PC was asleep and the time passed more than 30 seconds ago, "
@@ -304,7 +327,7 @@ HELP_TOPICS = [
             ("p", "A profile saves your AUTO settings under a name, so you can switch setups in one click: a fast "
                   "one for one job, a slow careful one for another."),
             ("h", "What's in a profile"),
-            ("p", "Speed (CPS and MAX), jitter, button and click type, REPEAT, TARGET, TIMER and the MODE row "
+            ("p", "Speed (CPS and MAX), jitter, button and click type, REPEAT, TARGET, STOP AFTER and the MODE row "
                   "(TOGGLE or HOLD and what you hold)."),
             ("p", "Your safety switches and hotkeys are never part of a profile, on purpose. That way a profile "
                   "someone sends you can never turn your fail-safes off or change your keys. LATER and macros "
@@ -722,7 +745,7 @@ HELP_TOPICS = [
             ]),
             ("h", "Clicking stopped by itself"),
             ("li", [
-                "The TIMER ran out. It says TIME UP.",
+                "The STOP AFTER ran out. It says TIME UP.",
                 "Your COUNT was reached.",
                 "APP LOCK or AUTO-CLOSE stopped it. The bottom-left says which app.",
                 "OverClock vanished completely? The corner fail-safe closed it (the mouse was held in the "
@@ -1538,6 +1561,8 @@ PROFILE_FIELDS = {   # key: (kind, limits, default)
     "x": ("int", (-100000, 100000), 0), "y": ("int", (-100000, 100000), 0),
     "limit_on": ("bool", None, False), "limit_val": ("num", (0.0, 10.0 ** 7), 10),
     "limit_unit": ("choice", UNIT_ORDER, "SEC"),
+    "every_on": ("bool", None, False), "every_val": ("num", (0.0, 10.0 ** 7), 10),
+    "every_unit": ("choice", UNIT_ORDER, "SEC"),
     "run_mode": ("choice", RUN_MODES, "toggle"), "hold_src": ("choice", HOLD_SRCS, "KEY"),
 }
 
@@ -1588,7 +1613,8 @@ def profile_to_var(key, value):
 
 def profile_summary(s):
     """One short line describing a profile's settings."""
-    speed = "MAX" if s["max"] else f"{s['cps']:g} CPS"
+    speed = "MAX" if s["max"] else f"every {s['every_val']:g} {s['every_unit'].lower()}" if s["every_on"] \
+        else f"{s['cps']:g} CPS"
     btn = {"Left": "L", "Middle": "M", "Right": "R"}[s["button"]] + ("x2" if s["ctype"] == "Double" else "")
     bits = [speed, btn]
     if s["pos_mode"] == "pick":
@@ -1598,7 +1624,7 @@ def profile_summary(s):
     if s["repeat_mode"] == "times":
         bits.append(f"x{s['repeat_n']:,}")
     if s["limit_on"]:
-        bits.append(f"timer {s['limit_val']:g} {s['limit_unit'].lower()}")
+        bits.append(f"stop after {s['limit_val']:g} {s['limit_unit'].lower()}")
     if s["run_mode"] == "hold":
         bits.append("hold")
     return "  ·  ".join(bits)
@@ -2546,7 +2572,8 @@ class ClickWorker(threading.Thread):
         self.cfg = cfg
         self.guard = guard
         self.count = 0
-        self.deadline = None   # perf_counter() time the TIMER runs out
+        self.deadline = None   # perf_counter() time STOP AFTER runs out
+        self.next_due = None   # perf_counter() time of the next click (interval modes)
         self.reason = None     # "time" or "count" when the run ended by itself
         self.stop_event = threading.Event()
 
@@ -2554,12 +2581,16 @@ class ClickWorker(threading.Thread):
         d = self.deadline
         return None if d is None else max(d - time.perf_counter(), 0.0)
 
+    def next_in(self):
+        d = self.next_due
+        return None if d is None else max(d - time.perf_counter(), 0.0)
+
     def run(self):
         c, g = self.cfg, self.guard
         down, up, _ = BUTTONS[c["button"]]
         per = 2 if c["double"] else 1
         limit = c["repeat"]
-        interval = 1.0 / c["cps"] if c["cps"] else 0.0  # 0 = MAX mode
+        interval = c.get("interval_s") or (1.0 / c["cps"] if c["cps"] else 0.0)  # 0 = MAX mode; interval_s = EVERY
         jitter = c["jitter"]
         pos = c["pos"]
         yielding = bool(pos and c.get("yield_move"))    # FIXED target: let go of the mouse while you move it
@@ -2596,6 +2627,7 @@ class ClickWorker(threading.Thread):
                     cur = cursor_pos()
                 seat = cur
             if interval:
+                self.next_due = next_t
                 if now < next_t:
                     sleep_until(next_t if self.deadline is None else min(next_t, self.deadline), self.stop_event)
                     continue
@@ -2605,6 +2637,7 @@ class ClickWorker(threading.Thread):
                     next_t += interval * (1 + random.uniform(-jitter, jitter)) if jitter else interval
                 if next_t < now - 0.05:
                     next_t = now  # fell behind; don't try to catch up
+                self.next_due = next_t
             else:
                 n = self.MAX_BURST
             if limit:
@@ -2800,6 +2833,7 @@ class App:
             "m_moves": tk.BooleanVar(value=True), "m_keys": tk.BooleanVar(value=True),
             "m_wheel": tk.BooleanVar(value=True),
             "limit_on": tk.BooleanVar(value=False), "limit_val": sv(value="10"), "limit_unit": sv(value="SEC"),
+            "every_on": tk.BooleanVar(value=False), "every_val": sv(value="10"), "every_unit": sv(value="SEC"),
             "fs_corner": tk.BooleanVar(value=True), "fs_lock": tk.BooleanVar(value=True),
             "fs_close": tk.BooleanVar(value=True),
             "run_mode": sv(value="toggle"), "hold_src": sv(value="KEY"),
@@ -2810,6 +2844,10 @@ class App:
         self.load_settings()
         if self.v["limit_unit"].get() not in UNIT_SECONDS:
             self.v["limit_unit"].set("SEC")
+        if self.v["every_unit"].get() not in UNIT_SECONDS:
+            self.v["every_unit"].set("SEC")
+        if self.v["every_on"].get() and self.v["max"].get():   # they can't both be on
+            self.v["every_on"].set(False)
         if self.v["mode"].get() not in self.VIEWS:
             self.v["mode"].set("auto")
         for key, ok, default in (("run_mode", RUN_MODES, "toggle"), ("hold_src", HOLD_SRCS, "KEY"),
@@ -2958,7 +2996,8 @@ class App:
                             highlightcolor="#ffffff", validate="key", validatecommand=vcmd)
 
         self.ent = {
-            "cps": mk(V["cps"], 6, self.vc_decimal, "big"), "jit": mk(V["jit_pct"], 3, self.vc_digits, "body"),
+            "cps": mk(V["cps"], 6, self.vc_decimal, "big"), "ev": mk(V["every_val"], 6, self.vc_decimal, "big"),
+            "jit": mk(V["jit_pct"], 3, self.vc_digits, "body"),
             "rep": mk(V["repeat_n"], 6, self.vc_digits, "body"),
             "x": mk(V["x"], 4, self.vc_signed, "body"), "y": mk(V["y"], 4, self.vc_signed, "body"),
             "lim": mk(V["limit_val"], 4, self.vc_decimal, "body"),
@@ -2970,6 +3009,7 @@ class App:
             self.watch(var, self.redraw_soon)
         self.watch(V["max"], self.on_max_change)
         self.on_max_change()
+        self.watch(V["every_on"], self.on_every_change)
         self.watch(V["limit_on"], self.on_limit_change)
         self.on_limit_change()
         self.watch(V["m_rep"], self.on_mrep_change)
@@ -3044,7 +3084,7 @@ class App:
         self.v["m_speed"].set(f"{v:.0f}" if v >= 10 else f"{v:.2f}".rstrip("0").rstrip("."))
 
     def slider_set(self, e):
-        if self.v["max"].get():
+        if self.v["max"].get() or self.v["every_on"].get():
             return
         x0, x1 = self.slider_span
         f = min(max((e.x - x0) / max(x1 - x0, 1), 0.0), 1.0)
@@ -3459,22 +3499,34 @@ class App:
                  btn_colors(("btn", "pnext"), 1.4), lambda e: self.cycle_profile(1))
             fit(L + tw("SPEED", "small") + 14 + AW + 2 + tw("PROFILES", "small") + 16 + 2 + AW)
             EW, EH = 112, 46
-            entry("cps", L, y, EW, EH)
-            text(L + EW + 8, y + EH - 6, "CPS", "small", MUTED, "sw")
+            every = V["every_on"].get()
+            entry("ev" if every else "cps", L, y, EW, EH)
             mw = tw("MAX", "small") + 20
-            chip(("tog", "max"), L + EW + 8, y, mw, 22, "MAX", "small", toggle_colors(V["max"], 0.5), toggle(V["max"]))
-            # MAX sits right beside the CPS box. The timer is on the right: a TIMER switch, a number box, and the
-            # unit (click to cycle)
-            tmw = tw("TIMER", "small") + 16
+            ew_ = tw("EVERY", "small") + 20
             uw = max(tw(u, "small") for u in UNIT_ORDER) + 16
+
+            def every_colors(p):
+                hov = FIELD_HI if self.hover == ("btn", "every_unit") else FIELD
+                return (hov, color_at(p + 0.4, True), EDGE)
+            if every:       # EVERY: the box is a time, and its unit sits where the "CPS" label is
+                chip(("btn", "every_unit"), L + EW + 8, y + EH - 22, uw, 22, V["every_unit"].get(), "small",
+                     every_colors, lambda e: self.cycle_every_unit())
+            else:
+                text(L + EW + 8, y + EH - 6, "CPS", "small", MUTED, "sw")
+            chip(("tog", "max"), L + EW + 8, y, mw, 22, "MAX", "small", toggle_colors(V["max"], 0.5), toggle(V["max"]))
+            chip(("tog", "every_on"), L + EW + 8 + mw + 4, y, ew_, 22, "EVERY", "small",
+                 toggle_colors(V["every_on"], 0.7), toggle(V["every_on"]))
+            # MAX and EVERY sit right beside the speed box. STOP AFTER is on the right: a switch, a number box, and
+            # the unit (click to cycle)
+            tmw = tw("STOP AFTER", "small") + 16
             gx = R - (tmw + 4 + 44 + 4 + uw)
-            fit(L + EW + 6 + tw("CPS", "small") + 12 + tmw + 4 + 44 + 4 + uw)
-            fit(L + EW + 8 + mw)
+            fit(L + EW + 8 + uw + 8 + tmw + 4 + 44 + 4 + uw)
+            fit(L + EW + 8 + mw + 4 + ew_)
 
             def unit_colors(p):
                 hov = FIELD_HI if self.hover == ("btn", "unit") else FIELD
                 return (hov, color_at(p + 0.9, True) if V["limit_on"].get() else DIM, EDGE)
-            chip(("tog", "limit_on"), gx, y + 24, tmw, 22, "TIMER", "small", toggle_colors(V["limit_on"], 0.9),
+            chip(("tog", "limit_on"), gx, y + 24, tmw, 22, "STOP AFTER", "small", toggle_colors(V["limit_on"], 0.9),
                  toggle(V["limit_on"]))
             entry("lim", gx + tmw + 4, y + 24, 44, 22)
             chip(("btn", "unit"), R - uw, y + 24, uw, 22, V["limit_unit"].get(), "small", unit_colors,
@@ -3483,7 +3535,7 @@ class App:
 
             sy = y + 11                                  # the slider
             sx0, sx1 = L + 8, R - 8
-            enabled = not V["max"].get()
+            enabled = not V["max"].get() and not V["every_on"].get()
             if not dry:
                 self.slider_span = (P(sx0), P(sx1))
                 xk = sx0 + self.slider_frac() * (sx1 - sx0)
@@ -3518,11 +3570,14 @@ class App:
             y += 24 + 4
 
             mx = V["max"].get()                          # the one-line hint
+            hint = ("MAX = no limit; it can lag your PC. Hotkey stops." if mx else
+                    f"One click every {V['every_val'].get() or '?'} {V['every_unit'].get().lower()}, "
+                    f"the first right away." if V["every_on"].get() else
+                    "Games cap counted clicks, so faster isn't always better.")
             if not dry:
                 cv.create_text(P(L), P(y), anchor="nw", width=P(R - L), font=F["body"], tags="ui",
                                fill="#ff2d95" if mx else DIM,
-                               text="MAX = no limit; it can lag your PC. Hotkey stops." if mx
-                               else "Games cap counted clicks, so faster isn't always better.")
+                               text=hint)
             y += 18
 
             # ---- click
@@ -3708,6 +3763,17 @@ class App:
 
     def on_max_change(self, *_):
         self.ent["cps"].configure(state="disabled" if self.v["max"].get() else "normal")
+        if self.v["max"].get() and self.v["every_on"].get():
+            self.v["every_on"].set(False)       # MAX and EVERY can't both be on
+
+    def on_every_change(self, *_):
+        if self.v["every_on"].get() and self.v["max"].get():
+            self.v["max"].set(False)
+
+    def cycle_every_unit(self):
+        u = self.v["every_unit"].get()
+        i = UNIT_ORDER.index(u) if u in UNIT_ORDER else -1
+        self.v["every_unit"].set(UNIT_ORDER[(i + 1) % len(UNIT_ORDER)])
 
     def on_mrep_change(self, *_):
         self.ent["mn"].configure(state="normal" if self.v["m_rep"].get() == "count" else "disabled")
@@ -3916,11 +3982,19 @@ class App:
             "repeat": int(max(self.num("repeat_n", 1), 1)) if V["repeat_mode"].get() == "times" else 0,
             "pos": (int(self.num("x")), int(self.num("y"))) if V["pos_mode"].get() == "pick" else None,
             "limit_s": self.limit_seconds(),
+            "interval_s": self.every_seconds(),   # EVERY: one click per this many seconds (0 = off)
             "yield_move": V["fs_corner"].get(),   # FIXED target: pause while you move the mouse, so you can reach the corner
         }
 
+    def every_seconds(self):
+        """The EVERY interval in seconds, or 0 when it is off."""
+        if not self.v["every_on"].get():
+            return 0
+        s = min(max(self.num("every_val") * UNIT_SECONDS.get(self.v["every_unit"].get(), 1), 0.0), MAX_LIMIT_S)
+        return max(s, 0.00001) if s > 0 else 0
+
     def limit_seconds(self):
-        """The TIMER in seconds, or 0 when the timer is off."""
+        """STOP AFTER in seconds, or 0 when it is off."""
         if not self.v["limit_on"].get():
             return 0
         return min(self.num("limit_val") * UNIT_SECONDS.get(self.v["limit_unit"].get(), 1), MAX_LIMIT_S)
@@ -3971,7 +4045,10 @@ class App:
         V, g = self.v, self.guard
         cfg = self.read_config()
         if V["limit_on"].get() and cfg["limit_s"] <= 0:
-            self.say("TIMER needs a time above 0")
+            self.say("STOP AFTER needs a time above 0")
+            return None
+        if V["every_on"].get() and cfg["interval_s"] <= 0:
+            self.say("EVERY needs a time above 0")
             return None
         if g is not None and V["fs_corner"].get() and cfg["pos"]:
             try:
@@ -4068,7 +4145,13 @@ class App:
             self.stat_tick(count, rate)
             left = self.worker.remaining()
             more = "" if left is None else f"  ·  {fmt_dur(left)} left"
-            self.set_stats(f"{rate:,.0f} CPS  ·  {count:,} sent{more}")
+            if self.worker.cfg.get("interval_s"):
+                parts = [f"{count:,} sent", f"next in {fmt_dur(self.worker.next_in() or 0)}"]
+                if left is not None:
+                    parts.append(f"{fmt_dur(left)} left")
+                self.set_stats(self.fit_stats(*parts))
+            else:
+                self.set_stats(f"{rate:,.0f} CPS  ·  {count:,} sent{more}")
             if self.view == "tools":
                 self.redraw_soon()   # the TODAY / ALL TIME boxes count along
         self.root.after(250, self.update_stats)
