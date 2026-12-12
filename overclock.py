@@ -30,7 +30,7 @@ except Exception:
 ctypes.windll.winmm.timeBeginPeriod(1)
 
 user32 = ctypes.windll.user32
-__version__ = "3.5"
+__version__ = "3.5.1"
 APP_NAME = "OverClock"
 GITHUB_URL = "https://github.com/Tenvyy/OverClock"   # shown in Help > Links (change it here if the repository is renamed)
 YOUTUBE_URL = ""   # paste the video link between the quotes when it is ready; Help > Links shows it as soon as it is not empty
@@ -3855,19 +3855,51 @@ class App:
         self._gp = None
         self.root.geometry(f"{int(round(self.bw1))}x{int(round(self.bh1))}")
 
-    def style_titlebar(self, win):
-        """Dark title bar that matches the UI (Windows 10/11; quietly ignored where unsupported)."""
-        try:
-            win.update_idletasks()
-            get_parent = user32.GetParent
-            get_parent.restype, get_parent.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
-            hwnd = get_parent(win.winfo_id())
-            set_attr = ctypes.windll.dwmapi.DwmSetWindowAttribute
-            set_attr.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint]
+    TITLEBAR_ATTRS = ((20, 1), (19, 1), (34, 0x000C0707), (35, 0x000C0707), (36, 0x00FAF2F2))
+
+    def paint_titlebar(self, win):
+        """One attempt at a dark title bar for a window. Returns True when Windows took the dark-mode flag."""
+        win.update_idletasks()
+        inner = win.winfo_id()
+        get_anc, get_parent = user32.GetAncestor, user32.GetParent
+        get_anc.restype, get_anc.argtypes = ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_uint]
+        get_parent.restype, get_parent.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+        hwnds = []
+        for h in (get_anc(inner, 2), get_parent(inner)):    # 2 = GA_ROOT: the real window Tk wraps this one in
+            if h and h not in hwnds:
+                hwnds.append(h)
+        if not hwnds:
+            return False
+        set_attr = ctypes.windll.dwmapi.DwmSetWindowAttribute
+        set_attr.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint]
+        set_pos = user32.SetWindowPos
+        set_pos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                            ctypes.c_uint]
+        took = False
+        for hwnd in hwnds:
             # dark mode (20, or 19 on older Windows 10), border colour, caption colour, caption text colour
-            for attr, val in ((20, 1), (19, 1), (34, 0x000C0707), (35, 0x000C0707), (36, 0x00FAF2F2)):
+            for attr, val in self.TITLEBAR_ATTRS:
                 v = ctypes.c_int(val)
-                set_attr(hwnd, attr, ctypes.byref(v), ctypes.sizeof(v))
+                if set_attr(hwnd, attr, ctypes.byref(v), ctypes.sizeof(v)) == 0 and attr in (19, 20):
+                    took = True
+            set_pos(hwnd, None, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020)  # redraw the frame now
+        return took
+
+    def style_titlebar(self, win):
+        """Dark title bar that matches the UI (Windows 10/11; quietly ignored where unsupported). Tk builds the real
+        window around a pop-up only when it first appears, which throws a one-time styling away, so it is applied
+        again as soon as the window is on screen (and once more a moment later, to be sure)."""
+        def go(*_):
+            try:
+                if win.winfo_exists():
+                    self.paint_titlebar(win)
+            except Exception:
+                pass
+        go()
+        try:
+            win.bind("<Map>", lambda e: go() if str(e.widget) == str(win) else None, add="+")
+            for ms in (60, 250, 800):
+                self.root.after(ms, go)     # on the main window, which outlives every pop-up
         except Exception:
             pass
 
